@@ -13,9 +13,11 @@ I want to develop it using microservices architecture and RabbitMQ message broke
 - Sandbox worker service which will have just functionality to consume a message from a queue (say `judge.requests`) and then start a sandboxed docker container with the user's code and run it against each test from the message, inside the container (it will compile java). Next after all tests have run (or as soon as one fails), this service will publish a message to the RabbitMQ (say `judge.results` queue) containing test results.
 
 design decisions:
+- Problems have field `timeLimitMs` and this is for the time limit per test case. (The max time that checking a submission can take is 30s on default, can be configured in yml)
+- There is no custom memory per problem.
+- class name of submitted code must be Main (this can be fixed tho with regex searching the file for class name, however I decided to not include this)
 - No api gateway, since only the submission service will have endpoints
 - Java will be the only supported language for now
 
 Known limitations:
-- class name of submitted code must be Main (this can be fixed tho with regex searching the file for class name)
 - single test stdin can be maximum size of 64KB, due to Linux's `MAX_ARG_STRLEN` env variable limits.
