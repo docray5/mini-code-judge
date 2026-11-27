@@ -85,4 +85,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setTitle("Resource Not Found");
         return problem;
     }
+
+
+    @ExceptionHandler(BadRequestException.class)
+    public ProblemDetail handleBadRequest(ResourceNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setTitle("Bad Request");
+        return problem;
+    }
 }

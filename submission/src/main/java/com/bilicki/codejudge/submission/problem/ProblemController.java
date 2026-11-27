@@ -2,6 +2,7 @@ package com.bilicki.codejudge.submission.problem;
 
 import com.bilicki.codejudge.submission.common.ResourceNotFoundException;
 import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,12 +13,12 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@AllArgsConstructor
+@RequiredArgsConstructor
 @RequestMapping("/api/v1")
 public class ProblemController {
-    private ProblemRepository problemRepository;
-    private ProblemMapper mapper;
-    private TestCaseRepository testCaseRepository;
+    private final ProblemRepository problemRepository;
+    private final ProblemMapper mapper;
+    private final TestCaseRepository testCaseRepository;
 
     @GetMapping("/problems")
     public List<ProblemResponse> getAllProblems() {
