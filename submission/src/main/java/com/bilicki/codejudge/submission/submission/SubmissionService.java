@@ -86,6 +86,37 @@ public class SubmissionService {
         return mapper.toSubmissionResponse(savedSubmission);
     }
 
+    @Transactional(readOnly = true)
+    public SubmissionResponse getSubmission(UUID submissionId) {
+        Submission submission = submissionRepository.findById(submissionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
+        return mapper.toSubmissionResponse(submission);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SubmissionResponse> getAllSubmissions() {
+        return submissionRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(mapper::toSubmissionResponse)
+                .toList();
+    }
+
+    @Transactional
+    public void processJudgeResult(JudgeResult judgeResult) {
+        int updated = submissionRepository.completeIfQueued(
+                judgeResult.submissionId(),
+                judgeResult.verdict(),
+                judgeResult.passedTests(),
+                judgeResult.totalTests(),
+                judgeResult.maxTestDurationMs(),
+                judgeResult.errorMessage(),
+                Instant.now()
+        );
+
+        if (updated == 0) {
+            log.warn("Ignored judge result for submission {} (not found or already completed)", judgeResult.submissionId());
+        }
+    }
+
     private void publishJudgeRequest(UUID submissionId, JudgeRequest judgeRequest) {
         try {
             rabbitTemplate.convertAndSend(requestsQueue, judgeRequest);
