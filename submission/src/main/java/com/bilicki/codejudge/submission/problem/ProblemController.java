@@ -1,5 +1,6 @@
 package com.bilicki.codejudge.submission.problem;
 
+import com.bilicki.codejudge.submission.common.ResourceNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,8 +26,7 @@ public class ProblemController {
 
     @GetMapping("/problems/{id}")
     public DetailedProblemResponse getProblemDetails(@PathVariable("id") UUID problemId) {
-        Problem problem = problemRepository.findById(problemId).orElseThrow();
-        // TODO add custom exception, and add Global exceptions
+        Problem problem = problemRepository.findById(problemId).orElseThrow(() -> new ResourceNotFoundException("Problem", problemId));
 
         List<TestCase> sampleTests = testCaseRepository.findByProblemIdAndIsSampleTrueOrderByOrderIndexAsc(problemId);
 
