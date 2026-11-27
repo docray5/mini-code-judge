@@ -30,4 +30,11 @@ public class TestCase {
 
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
+
+    public TestCase(Problem problem, String input, String expectedOutput, boolean isSample) {
+        this.problem = problem;
+        this.input = input;
+        this.expectedOutput = expectedOutput;
+        this.isSample = isSample;
+    }
 }

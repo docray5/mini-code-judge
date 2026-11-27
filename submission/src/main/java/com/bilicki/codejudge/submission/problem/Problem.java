@@ -29,4 +29,10 @@ public class Problem {
 
     @Column(name = "created_at", updatable = false, nullable = false)
     private Instant createdAt = Instant.now();
+
+    public Problem(String title, String statement, int timeLimitMs) {
+        this.title = title;
+        this.statement = statement;
+        this.timeLimitMs = timeLimitMs;
+    }
 }
