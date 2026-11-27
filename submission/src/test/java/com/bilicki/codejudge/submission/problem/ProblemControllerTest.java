@@ -14,11 +14,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 @WebMvcTest(ProblemController.class)
 @Import(ProblemMapperImpl.class)
 class ProblemControllerTest {
@@ -43,7 +46,7 @@ class ProblemControllerTest {
         Problem problem2 = new Problem("another problem", "diff desc", 50);
         ReflectionTestUtils.setField(problem2, "id", id2);
 
-        when(problemRepository.findAll((Sort) any(Sort.class))).thenReturn(List.of(problem1, problem2));
+        when(problemRepository.findAll(any(Sort.class))).thenReturn(List.of(problem1, problem2));
 
         mockMvc.perform(get("/api/v1/problems"))
                 .andExpect(status().isOk())
