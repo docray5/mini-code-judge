@@ -70,10 +70,10 @@ class ProblemControllerTest {
         Problem problem = new Problem("some problem", "desc", 100);
         ReflectionTestUtils.setField(problem, "id", problemId);
 
-        TestCase t1 = new TestCase(problem, "1 2", "3", true);
+        TestCase t1 = new TestCase(problem, "1 2", "3", true, 1);
         ReflectionTestUtils.setField(t1, "id", tcId1);
 
-        TestCase t2 = new TestCase(problem, "10 20", "30", true);
+        TestCase t2 = new TestCase(problem, "10 20", "30", true, 2);
         ReflectionTestUtils.setField(t2, "id", tcId2);
 
         when(problemRepository.findById(problemId)).thenReturn(Optional.of(problem));

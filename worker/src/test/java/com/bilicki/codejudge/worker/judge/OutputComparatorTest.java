@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class OutputComparatorTest {
+class OutputComparatorTest {
     private final OutputComparator comparator = new OutputComparator();
 
     @Test
