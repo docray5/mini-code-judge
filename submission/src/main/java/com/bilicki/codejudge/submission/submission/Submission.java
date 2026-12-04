@@ -42,7 +42,7 @@ public class Submission {
     @Column(name = "max_test_duration_ms")
     private Long maxTestDurationMs;
 
-    @Column(name = "error_message", columnDefinition = "TEXT")
+    @Column(name = "error_message")
     private String errorMessage;
 
     @Column(name = "created_at", nullable = false, updatable = false)
