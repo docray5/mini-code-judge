@@ -1,7 +1,6 @@
 package com.bilicki.codejudge.submission.problem;
 
 import com.bilicki.codejudge.submission.common.ResourceNotFoundException;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
