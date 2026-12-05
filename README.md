@@ -19,7 +19,7 @@ The defaults in `application.yml` work for local development. Tests: `./mvnw tes
 ## Architecture diagram
 ![architecture-diagram.png](docs/architecture-diagram.png)
 
-## Request flow:=
+## Request flow
 1. `POST` of a submission with source code for a given problem saves a `QUEUED` submission row.
 2. After commit, the service publishes a `JudgeRequest` with all tests of that problem to `judge.requests`.
 3. The worker consumes a message from the request queue and opens a container (prefetch is set to 1, so each worker processes one submission at a time), then it compiles once and runs the non-sample tests until the first failure.
