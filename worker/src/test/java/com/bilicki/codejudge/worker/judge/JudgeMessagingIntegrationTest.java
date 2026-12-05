@@ -24,10 +24,10 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @Testcontainers
-public class JudgeMessagingIntegrationTest {
+class JudgeMessagingIntegrationTest {
     @Container
     @ServiceConnection
-    static RabbitMQContainer rabbitMq = new RabbitMQContainer("rabbitmq:4-management-alpine");
+    static RabbitMQContainer rabbitMq = new RabbitMQContainer("rabbitmq:4-alpine");
 
     @Autowired
     private RabbitTemplate rabbitTemplate;

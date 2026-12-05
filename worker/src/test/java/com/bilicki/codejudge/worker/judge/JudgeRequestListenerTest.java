@@ -15,7 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class JudgeRequestListenerTest {
+class JudgeRequestListenerTest {
 
     @Mock
     private JudgeService judgeService;

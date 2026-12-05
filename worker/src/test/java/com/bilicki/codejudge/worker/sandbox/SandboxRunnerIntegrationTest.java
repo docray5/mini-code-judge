@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "sandbox.cpus=1.0",
         "spring.rabbitmq.listener.simple.auto-startup=false"
 })
-public class SandboxRunnerIntegrationTest {
+class SandboxRunnerIntegrationTest {
 
     @Autowired
     private SandboxRunner sandboxRunner;
