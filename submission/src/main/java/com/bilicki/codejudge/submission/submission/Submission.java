@@ -1,5 +1,6 @@
 package com.bilicki.codejudge.submission.submission;
 
+import com.bilicki.codejudge.submission.auth.User;
 import com.bilicki.codejudge.submission.problem.Problem;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -51,7 +52,11 @@ public class Submission {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public Submission(Problem problem, String sourceCode) {
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false, updatable = false)
+    private User userId;
+
+    public Submission(User user, Problem problem, String sourceCode) {
         this.problem = problem;
         this.sourceCode = sourceCode;
         this.status = SubmissionStatus.QUEUED;
