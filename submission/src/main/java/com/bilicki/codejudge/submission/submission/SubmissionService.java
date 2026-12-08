@@ -61,8 +61,8 @@ public class SubmissionService {
 
         List<TestCase> testCases = testCaseRepository.findByProblemIdOrderByOrderIndexAsc(problemId);
 
-        Submission savedSubmission = submissionRepository.save(new Submission(problem, submissionRequest.sourceCode()));
-
+        // Submission savedSubmission = submissionRepository.save(new Submission(problem, submissionRequest.sourceCode()));
+        Submission savedSubmission = null;
 
         List<TestCasePayload> payloads = testCases.stream()
                 .map(tc -> new TestCasePayload(
