@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: submission
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/code-judge-db}
+    username: ${DB_USERNAME:admin}
+    password: ${DB_PASSWORD:admin}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASS:guest}
+    listener:
+      simple:
+        prefetch: 1
+        default-requeue-rejected: false
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+judge:
+  queues:
+    requests: judge.requests
+    results: judge.results
+
+jwt:
+  secret: 593d7bd74700daefecb352c97ed4d8463ffd47df8dd9d5950e8bf238bffd7b99
+  expiration: 1h

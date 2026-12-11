@@ -48,11 +48,10 @@ public class SubmissionService {
         this.rabbitTemplate = rabbitTemplate;
         this.transactionTemplateRequiresNewTx = new TransactionTemplate(transactionManager);
         this.transactionTemplateRequiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-
     }
 
     @Transactional
-    public SubmissionResponse createSubmission(UUID problemId, SubmissionRequest submissionRequest) {
+    public SubmissionResponse createSubmission(UUID userId, UUID problemId, SubmissionRequest submissionRequest) {
         if (submissionRequest.sourceCode().getBytes(StandardCharsets.UTF_8).length > MAX_SOURCE_CODE_BYTES) {
             throw new BadRequestException("Source code exceeds maximum size of 20 KB");
         }
@@ -61,8 +60,7 @@ public class SubmissionService {
 
         List<TestCase> testCases = testCaseRepository.findByProblemIdOrderByOrderIndexAsc(problemId);
 
-        // Submission savedSubmission = submissionRepository.save(new Submission(problem, submissionRequest.sourceCode()));
-        Submission savedSubmission = null;
+        Submission savedSubmission = submissionRepository.save(new Submission(userId, problem, submissionRequest.sourceCode()));
 
         List<TestCasePayload> payloads = testCases.stream()
                 .map(tc -> new TestCasePayload(
@@ -87,15 +85,15 @@ public class SubmissionService {
     }
 
     @Transactional(readOnly = true)
-    public SubmissionResponse getSubmission(UUID submissionId) {
-        Submission submission = submissionRepository.findById(submissionId)
+    public SubmissionResponse getSubmission(UUID submissionId, UUID userId) {
+        Submission submission = submissionRepository.findByIdAndUserId(submissionId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
         return mapper.toSubmissionResponse(submission);
     }
 
     @Transactional(readOnly = true)
-    public List<SubmissionResponse> getAllSubmissions() {
-        return submissionRepository.findAllByOrderByCreatedAtDesc().stream()
+    public List<SubmissionResponse> getAllSubmissions(UUID userId) {
+        return submissionRepository.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
                 .map(mapper::toSubmissionResponse)
                 .toList();
     }

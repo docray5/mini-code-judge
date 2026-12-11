@@ -7,11 +7,10 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface SubmissionRepository extends JpaRepository<Submission, UUID> {
-
-    List<Submission> findAllByOrderByCreatedAtDesc();
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
@@ -34,4 +33,7 @@ public interface SubmissionRepository extends JpaRepository<Submission, UUID> {
             @Param("errorMessage") String errorMessage,
             @Param("updatedAt") Instant updatedAt
     );
+
+    Optional<Submission> findByIdAndUserId(UUID id, UUID userId);
+    List<Submission> findAllByUserIdOrderByCreatedAtDesc(UUID userId);
 }

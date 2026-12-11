@@ -1,5 +1,8 @@
 package com.bilicki.codejudge.submission.submission;
 
+import com.bilicki.codejudge.submission.auth.Role;
+import com.bilicki.codejudge.submission.auth.User;
+import com.bilicki.codejudge.submission.auth.UserRepository;
 import com.bilicki.codejudge.submission.common.ResourceNotFoundException;
 import com.bilicki.codejudge.submission.problem.Problem;
 import com.bilicki.codejudge.submission.problem.ProblemRepository;
@@ -57,6 +60,9 @@ class SubmissionServiceIntegrationTest {
     @Autowired
     private TestCaseRepository testCaseRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
     @MockitoSpyBean
     private RabbitTemplate rabbitTemplate;
 
@@ -69,8 +75,11 @@ class SubmissionServiceIntegrationTest {
     @Value("${judge.queues.results}")
     private String resultsQueue;
 
+    private User testUser;
+
     @BeforeEach
     void setUp() {
+        testUser = userRepository.save(new User("user", "hashed-password", Role.USER));
         reset(rabbitTemplate);
         amqpAdmin.purgeQueue(requestsQueue, false);
         amqpAdmin.purgeQueue(resultsQueue, false);
@@ -79,6 +88,7 @@ class SubmissionServiceIntegrationTest {
     @AfterEach
     void tearDown() {
         submissionRepository.deleteAll();
+        userRepository.deleteAll();
         testCaseRepository.deleteAll();
         problemRepository.deleteAll();
         amqpAdmin.purgeQueue(requestsQueue, false);
@@ -94,7 +104,7 @@ class SubmissionServiceIntegrationTest {
         testCaseRepository.saveAll(List.of(second, first));
 
         String code = "class Main { public static void main(String[] args) {} }";
-        SubmissionResponse response = submissionService.createSubmission(problem.getId(), new SubmissionRequest(code));
+        SubmissionResponse response = submissionService.createSubmission(testUser.getId(), problem.getId(), new SubmissionRequest(code));
 
         assertThat(response.submissionId()).isNotNull();
         assertThat(response.problemId()).isEqualTo(problem.getId());
@@ -130,6 +140,7 @@ class SubmissionServiceIntegrationTest {
                 .when(rabbitTemplate).convertAndSend(eq(requestsQueue), any(JudgeRequest.class));
 
         SubmissionResponse response = submissionService.createSubmission(
+                testUser.getId(),
                 problem.getId(),
                 new SubmissionRequest("class Main {}")
         );
@@ -150,6 +161,7 @@ class SubmissionServiceIntegrationTest {
         UUID missingProblemId = UUID.randomUUID();
 
         assertThatThrownBy(() -> submissionService.createSubmission(
+                testUser.getId(),
                 missingProblemId,
                 new SubmissionRequest("class Main {}")
         )).isInstanceOf(ResourceNotFoundException.class);
@@ -163,21 +175,24 @@ class SubmissionServiceIntegrationTest {
         Problem problem = problemRepository.save(new Problem("A + B", "Add two integers", 1500));
         testCaseRepository.save(new TestCase(problem, "1 2", "3", false, 1));
 
-        SubmissionResponse first = submissionService.createSubmission(problem.getId(), new SubmissionRequest("class Main { /* 1 */ }"));
-        SubmissionResponse second = submissionService.createSubmission(problem.getId(), new SubmissionRequest("class Main { /* 2 */ }"));
+        SubmissionResponse first = submissionService.createSubmission(testUser.getId(), problem.getId(), new SubmissionRequest("class Main { /* 1 */ }"));
 
-        SubmissionResponse fetched = submissionService.getSubmission(first.submissionId());
+        submissionService.processJudgeResult(new JudgeResult(first.submissionId(), Verdict.ACCEPTED, 1, 1, 100, ""));
+
+        SubmissionResponse second = submissionService.createSubmission(testUser.getId(), problem.getId(), new SubmissionRequest("class Main { /* 2 */ }"));
+
+        SubmissionResponse fetched = submissionService.getSubmission(first.submissionId(), testUser.getId());
         assertThat(fetched.submissionId()).isEqualTo(first.submissionId());
         assertThat(fetched.problemId()).isEqualTo(problem.getId());
-        assertThat(fetched.status()).isEqualTo(SubmissionStatus.QUEUED);
+        assertThat(fetched.status()).isEqualTo(SubmissionStatus.COMPLETED);
 
-        List<SubmissionResponse> all = submissionService.getAllSubmissions();
+        List<SubmissionResponse> all = submissionService.getAllSubmissions(testUser.getId());
         assertThat(all)
                 .extracting(SubmissionResponse::submissionId)
                 .containsExactly(second.submissionId(), first.submissionId());
 
         UUID missingId = UUID.randomUUID();
-        assertThatThrownBy(() -> submissionService.getSubmission(missingId))
+        assertThatThrownBy(() -> submissionService.getSubmission(missingId, testUser.getId()))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -186,7 +201,7 @@ class SubmissionServiceIntegrationTest {
         Problem problem = problemRepository.save(new Problem("A + B", "Add two integers", 1500));
         testCaseRepository.save(new TestCase(problem, "1 2", "3", false, 1));
 
-        SubmissionResponse created = submissionService.createSubmission(problem.getId(), new SubmissionRequest("class Main {}"));
+        SubmissionResponse created = submissionService.createSubmission(testUser.getId(), problem.getId(), new SubmissionRequest("class Main {}"));
 
         JudgeResult result = new JudgeResult(
                 created.submissionId(),
@@ -216,8 +231,10 @@ class SubmissionServiceIntegrationTest {
         Problem problem = problemRepository.save(new Problem("A + B", "Add two integers", 1500));
         testCaseRepository.save(new TestCase(problem, "1 2", "3", false, 1));
 
-        SubmissionResponse target = submissionService.createSubmission(problem.getId(), new SubmissionRequest("class Main {}"));
-        SubmissionResponse sentinel = submissionService.createSubmission(problem.getId(), new SubmissionRequest("class Main {}"));
+        User secondUser = userRepository.save(new User("user2", "hashed-password", Role.USER));
+
+        SubmissionResponse target = submissionService.createSubmission(testUser.getId(), problem.getId(), new SubmissionRequest("class Main {}"));
+        SubmissionResponse sentinel = submissionService.createSubmission(secondUser.getId(), problem.getId(), new SubmissionRequest("class Main {}"));
 
         rabbitTemplate.convertAndSend(resultsQueue, new JudgeResult(
                 target.submissionId(), Verdict.ACCEPTED, 3, 3, 25L, null
@@ -254,7 +271,7 @@ class SubmissionServiceIntegrationTest {
         Problem problem = problemRepository.save(new Problem("A + B", "Add two integers", 1500));
         testCaseRepository.save(new TestCase(problem, "1 2", "3", false, 1));
 
-        SubmissionResponse sentinel = submissionService.createSubmission(problem.getId(), new SubmissionRequest("class Main {}"));
+        SubmissionResponse sentinel = submissionService.createSubmission(testUser.getId(), problem.getId(), new SubmissionRequest("class Main {}"));
 
         rabbitTemplate.convertAndSend(resultsQueue, new JudgeResult(
                 UUID.randomUUID(), Verdict.RUNTIME_ERROR, 0, 1, 5L, "Orphan result"

@@ -1,5 +1,8 @@
 package com.bilicki.codejudge.submission.problem;
 
+import com.bilicki.codejudge.submission.auth.JwtService;
+import com.bilicki.codejudge.submission.auth.ProblemDetailSecurityHandler;
+import com.bilicki.codejudge.submission.auth.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -23,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ProblemController.class)
-@Import(ProblemMapperImpl.class)
+@Import({ProblemMapperImpl.class, SecurityConfig.class, ProblemDetailSecurityHandler.class})
 class ProblemControllerTest {
 
     @Autowired
@@ -34,6 +37,9 @@ class ProblemControllerTest {
 
     @MockitoBean
     private TestCaseRepository testCaseRepository;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void getAllProblems_Success() throws Exception {

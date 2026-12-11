@@ -1,8 +1,10 @@
 package com.bilicki.codejudge.submission.submission;
 
+import com.bilicki.codejudge.submission.auth.AuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,17 +18,21 @@ public class SubmissionController {
 
     @PostMapping("/problems/{id}/submissions")
     @ResponseStatus(HttpStatus.CREATED)
-    public SubmissionResponse createSubmission(@PathVariable("id") UUID problemId, @RequestBody @Valid SubmissionRequest request) {
-        return submissionService.createSubmission(problemId, request);
+    public SubmissionResponse createSubmission(
+            @PathVariable("id") UUID problemId,
+            @RequestBody @Valid SubmissionRequest request,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        return submissionService.createSubmission(currentUser.userId(), problemId, request);
     }
 
     @GetMapping("/submissions/{id}")
-    public SubmissionResponse getSubmission(@PathVariable UUID id) {
-        return submissionService.getSubmission(id);
+    public SubmissionResponse getSubmission(@PathVariable UUID id, @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return submissionService.getSubmission(id, currentUser.userId());
     }
 
     @GetMapping("/submissions")
-    public List<SubmissionResponse> getAllSubmissions() {
-        return submissionService.getAllSubmissions();
+    public List<SubmissionResponse> getAllSubmissions(@AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return submissionService.getAllSubmissions(currentUser.userId());
     }
 }

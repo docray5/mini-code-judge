@@ -80,6 +80,7 @@ class SubmissionServiceTest {
     @Test
     void createSubmission_Success() {
         UUID problemId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
         UUID submissionId = UUID.randomUUID();
         UUID testCaseId = UUID.randomUUID();
         String sourceCode = "some source code";
@@ -98,7 +99,7 @@ class SubmissionServiceTest {
         ReflectionTestUtils.setField(testCase, "id", testCaseId);
         when(testCaseRepository.findByProblemIdOrderByOrderIndexAsc(problemId)).thenReturn(List.of(testCase));
 
-        SubmissionResponse response = submissionService.createSubmission(problemId, new SubmissionRequest(sourceCode));
+        SubmissionResponse response = submissionService.createSubmission(userId, problemId, new SubmissionRequest(sourceCode));
 
         verifyNoInteractions(rabbitTemplate);
 
@@ -139,6 +140,7 @@ class SubmissionServiceTest {
     void createSubmission_whenPublishFails_marksSubmissionInternalErrorInNewTransaction() {
         UUID problemId = UUID.randomUUID();
         UUID submissionId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
 
         Problem problem = new Problem("some title", "some desc", 1000);
         ReflectionTestUtils.setField(problem, "id", problemId);
@@ -156,7 +158,7 @@ class SubmissionServiceTest {
         TransactionStatus txStatus = mock(TransactionStatus.class);
         when(transactionManager.getTransaction(any(TransactionDefinition.class))).thenReturn(txStatus);
 
-        submissionService.createSubmission(problemId, new SubmissionRequest("class Main {}"));
+        submissionService.createSubmission(userId, problemId, new SubmissionRequest("class Main {}"));
         triggerAfterCommit();
 
         ArgumentCaptor<TransactionDefinition> txDefCaptor = ArgumentCaptor.forClass(TransactionDefinition.class);
@@ -179,6 +181,7 @@ class SubmissionServiceTest {
     @Test
     void createSubmission_sourceCodeAtExactLimit_succeeds() {
         UUID problemId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
         Problem problem = new Problem("some title", "some desc", 1000);
         ReflectionTestUtils.setField(problem, "id", problemId);
 
@@ -191,18 +194,19 @@ class SubmissionServiceTest {
         });
 
         String exactLimitCode = "a".repeat(MAX_SOURCE_CODE_BYTES);
-        SubmissionResponse response = submissionService.createSubmission(problemId, new SubmissionRequest(exactLimitCode));
+        SubmissionResponse response = submissionService.createSubmission(userId, problemId, new SubmissionRequest(exactLimitCode));
 
         assertThat(response.status()).isEqualTo(SubmissionStatus.QUEUED);
     }
 
     @Test
     void createSubmission_sourceCodeExceedsLimitByUtf8Bytes_throwsBadRequestException() {
+        UUID userId = UUID.randomUUID();
         UUID problemId = UUID.randomUUID();
         // ą is 2 bytes in UTF-8
         String oversizedUtf8Code = "ą".repeat((MAX_SOURCE_CODE_BYTES / 2) + 1);
 
-        assertThatThrownBy(() -> submissionService.createSubmission(problemId, new SubmissionRequest(oversizedUtf8Code)))
+        assertThatThrownBy(() -> submissionService.createSubmission(userId, problemId, new SubmissionRequest(oversizedUtf8Code)))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessage("Source code exceeds maximum size of 20 KB");
 
@@ -211,10 +215,11 @@ class SubmissionServiceTest {
 
     @Test
     void createSubmission_problemNotFound_throwsResourceNotFoundException() {
+        UUID userId = UUID.randomUUID();
         UUID problemId = UUID.randomUUID();
         when(problemRepository.findById(problemId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> submissionService.createSubmission(problemId, new SubmissionRequest("class Main {}")))
+        assertThatThrownBy(() -> submissionService.createSubmission(userId, problemId, new SubmissionRequest("class Main {}")))
                 .isInstanceOf(ResourceNotFoundException.class);
 
         verifyNoInteractions(submissionRepository, testCaseRepository, rabbitTemplate, mapper);
