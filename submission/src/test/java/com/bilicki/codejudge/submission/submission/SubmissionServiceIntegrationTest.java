@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -288,4 +289,46 @@ class SubmissionServiceIntegrationTest {
 
         assertThat(submissionRepository.count()).isEqualTo(1);
     }
+
+    @Test
+    void getSubmission_and_getAllSubmissions_areScopedToOwner() {
+        Problem problem = problemRepository.save(new Problem("A + B", "Add two integers", 1500));
+        testCaseRepository.save(new TestCase(problem, "1 2", "3", false, 1));
+        User otherUser = userRepository.save(new User("other", "hashed-password", Role.USER));
+
+        SubmissionResponse created = submissionService.createSubmission(
+                testUser.getId(), problem.getId(), new SubmissionRequest("class Main {}")
+        );
+
+        assertThatThrownBy(() -> submissionService.getSubmission(created.submissionId(), otherUser.getId()))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThat(submissionService.getAllSubmissions(otherUser.getId())).isEmpty();
+    }
+
+    @Test
+    void createSubmission_whenUserAlreadyHasQueuedSubmission_throwsDataIntegrityViolationAndDoesNotPublish() {
+        Problem problem = problemRepository.save(new Problem("A + B", "Add two integers", 1500));
+        testCaseRepository.save(new TestCase(problem, "1 2", "3", false, 1));
+
+        SubmissionResponse first = submissionService.createSubmission(
+                testUser.getId(), problem.getId(), new SubmissionRequest("class Main { /* 1 */ }")
+        );
+        assertThat(rabbitTemplate.receive(requestsQueue, 2_000)).isNotNull();
+
+        assertThatThrownBy(() -> submissionService.createSubmission(
+                testUser.getId(), problem.getId(), new SubmissionRequest("class Main { /* 2 */ }")
+        )).isInstanceOf(DataIntegrityViolationException.class);
+
+        assertThat(submissionRepository.count()).isEqualTo(1);
+        assertThat(rabbitTemplate.receive(requestsQueue, 300)).isNull();
+
+        submissionService.processJudgeResult(new JudgeResult(first.submissionId(), Verdict.ACCEPTED, 1, 1, 20L, null));
+
+        SubmissionResponse second = submissionService.createSubmission(
+                testUser.getId(), problem.getId(), new SubmissionRequest("class Main { /* 3 */ }")
+        );
+        assertThat(second.status()).isEqualTo(SubmissionStatus.QUEUED);
+        assertThat(rabbitTemplate.receive(requestsQueue, 2_000)).isNotNull();
+    }
+
 }

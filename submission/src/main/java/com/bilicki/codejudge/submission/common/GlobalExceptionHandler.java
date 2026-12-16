@@ -75,8 +75,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         log.warn("Database constraint violation occurred", ex);
 
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "data integrity violation");
-        problemDetail.setTitle("Data Conflict");
+        String detail = resolveConflictDetail(ex.getMostSpecificCause().getMessage());
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, detail);
+        problemDetail.setTitle("Conflict");
 
         return problemDetail;
     }
@@ -87,7 +88,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setTitle("Resource Not Found");
         return problem;
     }
-
 
     @ExceptionHandler(BadRequestException.class)
     public ProblemDetail handleBadRequest(BadRequestException ex) {
@@ -108,5 +108,32 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Authentication required");
         problem.setTitle("Unauthorized");
         return problem;
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ProblemDetail handleConflictException(ConflictException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Conflict");
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ProblemDetail handleInvalidCredentialsException(InvalidCredentialsException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        problem.setTitle("Invalid Credentials");
+        return problem;
+    }
+
+    private String resolveConflictDetail(String message) {
+        if (message == null) {
+            return "Data integrity violation";
+        }
+        if (message.contains("uq_submissions_one_queued_per_user")) {
+            return "You already have a submission in progress";
+        }
+        if (message.contains("uq_users_username")) {
+            return "Username is already taken";
+        }
+        return "Data integrity violation";
     }
 }

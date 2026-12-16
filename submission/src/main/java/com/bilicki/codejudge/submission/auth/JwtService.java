@@ -48,4 +48,8 @@ public class JwtService {
                 Role.valueOf(claims.get("role", String.class))
         );
     }
+
+    public long expirationSeconds() {
+        return expiration.toSeconds();
+    }
 }

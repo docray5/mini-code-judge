@@ -35,13 +35,13 @@ class JwtServiceTest {
     @Test
     void generateAndParseToken_validUser_roundTripsClaims() {
         UUID userId = UUID.randomUUID();
-        User user = createUser(userId, "alice", Role.USER);
+        User user = createUser(userId, "john", Role.USER);
 
         String token = jwtService.generateToken(user);
         AuthenticatedUser parsed = jwtService.parseToken(token);
 
         assertThat(parsed.userId()).isEqualTo(userId);
-        assertThat(parsed.username()).isEqualTo("alice");
+        assertThat(parsed.username()).isEqualTo("john");
         assertThat(parsed.role()).isEqualTo(Role.USER);
     }
 
@@ -64,7 +64,7 @@ class JwtServiceTest {
 
         String expiredToken = Jwts.builder()
                 .subject(UUID.randomUUID().toString())
-                .claim("username", "alice")
+                .claim("username", "john")
                 .claim("role", Role.USER.name())
                 .issuedAt(Date.from(past.minusSeconds(3600)))
                 .expiration(Date.from(past))
@@ -77,7 +77,7 @@ class JwtServiceTest {
 
     @Test
     void parseToken_tamperedSignature_throwsSignatureException() {
-        User user = createUser(UUID.randomUUID(), "alice", Role.USER);
+        User user = createUser(UUID.randomUUID(), "john", Role.USER);
         String token = jwtService.generateToken(user);
 
         String[] parts = token.split("\\.");
@@ -91,7 +91,7 @@ class JwtServiceTest {
     @Test
     void parseToken_signedWithDifferentSecret_throwsSignatureException() {
         JwtService otherService = new JwtService(new JwtProperties(OTHER_SECRET, Duration.ofHours(1)));
-        User user = createUser(UUID.randomUUID(), "alice", Role.USER);
+        User user = createUser(UUID.randomUUID(), "john", Role.USER);
         String tokenFromOtherKey = otherService.generateToken(user);
 
         assertThatThrownBy(() -> jwtService.parseToken(tokenFromOtherKey))
